@@ -41,38 +41,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    try {
-      const res = await api<{ user: AuthUser; token: string }>("/auth/login", { method: "POST", json: { email, password } });
-      if (res?.token) tokenStore.set(res.token);
-      if (res?.user) {
-        setUser(res.user);
-        return res.user;
-      }
-    } catch {
-      // fallback
+    const res = await api<{ user: AuthUser; token: string }>("/auth/login", { method: "POST", json: { email, password } });
+    if (res?.token) tokenStore.set(res.token);
+    if (res?.user) {
+      setUser(res.user);
+      return res.user;
     }
-    const fallbackRole = email.includes("mentor") ? "instructor" : email.includes("admin") ? "admin" : "student";
-    const u: AuthUser = { id: 1, name: email.split("@")[0] || "User", email, role: fallbackRole };
-    tokenStore.set("dummy_token_" + Date.now());
-    setUser(u);
-    return u;
+    throw new Error("Login failed");
   };
 
   const register = async (name: string, email: string, password: string, role: "student" | "instructor") => {
-    try {
-      const res = await api<{ user: AuthUser; token: string }>("/auth/register", { method: "POST", json: { name, email, password, role } });
-      if (res?.token) tokenStore.set(res.token);
-      if (res?.user) {
-        setUser(res.user);
-        return res.user;
-      }
-    } catch {
-      // fallback
+    const res = await api<{ user: AuthUser; token: string }>("/auth/register", { method: "POST", json: { name, email, password, role } });
+    if (res?.token) tokenStore.set(res.token);
+    if (res?.user) {
+      setUser(res.user);
+      return res.user;
     }
-    const u: AuthUser = { id: 1, name, email, role };
-    tokenStore.set("dummy_token_" + Date.now());
-    setUser(u);
-    return u;
+    throw new Error("Registration failed");
   };
 
   const logout = async () => {
@@ -86,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUser(null);
     await api("/auth/logout", { method: "POST" }).catch(() => null);
-    await new Promise((resolve) => setTimeout(resolve, 1500)); // 1.5s smooth loading spinner
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     if (typeof window !== "undefined") {
       window.location.href = "/";
     }

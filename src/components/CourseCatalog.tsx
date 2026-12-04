@@ -12,6 +12,7 @@ export function CourseCatalog() {
   const params = useSearchParams();
   const router = useRouter();
   const category = params.get("category") ?? "all";
+  const typeFilter = params.get("type") ?? "all";
   const [q, setQ] = useState(params.get("q") ?? "");
   const [debounced, setDebounced] = useState(q);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -26,8 +27,11 @@ export function CourseCatalog() {
     const sp = new URLSearchParams();
     if (debounced) sp.set("q", debounced);
     if (category !== "all") sp.set("category", category);
+    if (typeFilter === "internal") sp.set("isFree", "false");
+    if (typeFilter === "free") sp.set("isFree", "true");
+    if (typeFilter !== "all") sp.set("type", typeFilter);
     api<CourseSummary[]>(`/courses?${sp}`).then(setCourses).catch((e) => setError(e.message));
-  }, [debounced, category]);
+  }, [debounced, category, typeFilter]);
 
   const setCategory = (slug: string) => {
     const sp = new URLSearchParams(params.toString());
@@ -35,10 +39,38 @@ export function CourseCatalog() {
     router.replace(`/courses?${sp}`);
   };
 
+  const setTypeFilter = (t: string) => {
+    const sp = new URLSearchParams(params.toString());
+    if (t === "all") sp.delete("type"); else sp.set("type", t);
+    router.replace(`/courses?${sp}`);
+  };
+
   return (
     <div className="mt-10 grid gap-10 lg:grid-cols-12">
       <aside className="lg:col-span-3">
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search programs…" aria-label="Search" />
+        
+        <div className="mt-6 flex rounded-lg bg-charcoal p-1 border border-line">
+          <button
+            onClick={() => setTypeFilter("all")}
+            className={`flex-1 rounded-md py-1.5 text-xs font-medium transition ${typeFilter === "all" ? "bg-slate text-gold-soft" : "text-muted hover:text-ivory"}`}
+          >
+            All
+          </button>
+          <button
+            onClick={() => setTypeFilter("internal")}
+            className={`flex-1 rounded-md py-1.5 text-xs font-medium transition ${typeFilter === "internal" ? "bg-slate text-gold-soft" : "text-muted hover:text-ivory"}`}
+          >
+            ScriptLab
+          </button>
+          <button
+            onClick={() => setTypeFilter("free")}
+            className={`flex-1 rounded-md py-1.5 text-xs font-medium transition ${typeFilter === "free" ? "bg-slate text-gold-soft" : "text-muted hover:text-ivory"}`}
+          >
+            Free Gems
+          </button>
+        </div>
+
         <p className="mb-2 mt-7 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Craft area</p>
         <ul className="space-y-0.5">
           {[{ id: 0, name: "All programs", slug: "all", courseCount: 0 }, ...categories].map((c) => {

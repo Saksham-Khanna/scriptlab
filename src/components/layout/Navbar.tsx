@@ -9,8 +9,11 @@ import { Button, ButtonLink } from "@/components/ui";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`group flex items-center gap-2.5 ${className}`}>
-      <span className="flex h-8 w-8 items-center justify-center rounded-sm border border-gold/60 font-display text-lg font-semibold text-gold transition group-hover:bg-gold group-hover:text-ink">S</span>
+    <Link href="/" className={`group flex items-center gap-3 ${className}`}>
+      <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border border-line bg-[#16181b] shadow-sm transition group-hover:border-gold/60">
+        <img src="/images/sc-logo.png" alt="ScriptLab" className="h-full w-full object-cover scale-110" />
+        <div className="absolute inset-0 bg-gold/5 opacity-0 transition group-hover:opacity-100" />
+      </div>
       <span className="font-display text-xl font-semibold tracking-tight text-ivory">
         Script<span className="text-gold">Lab</span>
       </span>

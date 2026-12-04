@@ -79,6 +79,10 @@ async function buildCourseSummary(courseDoc: any, userId?: number) {
     outcomes: courseDoc.outcomes,
     isPublished: courseDoc.isPublished,
     isFeatured: courseDoc.isFeatured,
+    isFree: courseDoc.isFree || false,
+    source: courseDoc.source || null,
+    externalUrl: courseDoc.externalUrl || null,
+    curationBadge: courseDoc.curationBadge || null,
     categoryId: courseDoc.categoryId,
     categoryName: cat?.name || "General",
     categorySlug: cat?.slug || "general",
@@ -269,11 +273,13 @@ app.post("/api/categories", requireAuth, requireRole("admin", "instructor"), asy
 // Courses
 app.get("/api/courses", async (req: Request & { user?: AuthPayload }, res) => {
   try {
-    const { q, category, featured } = req.query;
+    const { q, category, featured, isFree } = req.query;
     const includeUnpublished = req.user?.role === "admin";
     const query: any = {};
     if (!includeUnpublished) query.isPublished = true;
     if (featured === "true") query.isFeatured = true;
+    if (isFree === "true") query.isFree = true;
+    if (isFree === "false") query.isFree = { $ne: true };
 
     if (q) {
       const regex = new RegExp(String(q), "i");

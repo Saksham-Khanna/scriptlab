@@ -90,3 +90,10 @@ export function renderMarkdown(md: string): string {
   }
   return out.join("\n");
 }
+
+/** Estimate screenplay page count from word count (industry standard: ~250 words per page). */
+export function estimatePageCount(wordCount: number): string {
+  if (!wordCount || wordCount <= 0) return "0 pages";
+  const pages = Math.round((wordCount / 250) * 10) / 10;
+  return `${pages} page${pages === 1 ? "" : "s"}`;
+}

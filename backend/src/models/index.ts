@@ -35,7 +35,7 @@ interface DBData {
 
 function loadDb(): DBData {
   const initial: DBData = {
-    counters: { users: 4, categories: 9, courses: 5, modules: 3, lessons: 7, enrollments: 3, lesson_progress: 2, assignments: 3, submissions: 1, feedback: 1, activity_log: 1 },
+    counters: { users: 4, categories: 9, courses: 6, modules: 3, lessons: 7, enrollments: 3, lesson_progress: 2, assignments: 3, submissions: 1, feedback: 1, activity_log: 1 },
     users: [
       { id: 1, name: "Admin User", email: "admin@scriptlab.io", passwordHash: bcrypt.hashSync("password123", 10), role: "admin", bio: "Platform administrator", isActive: true, createdAt: new Date() },
       { id: 2, name: "Sarah Jenkins", email: "mentor@scriptlab.io", passwordHash: bcrypt.hashSync("password123", 10), role: "instructor", bio: "WGA writer and showrunner with credits at HBO and Netflix.", isActive: true, createdAt: new Date() },
@@ -165,6 +165,30 @@ function loadDb(): DBData {
         source: "YouTube / NoFilmSchool",
         externalUrl: "https://nofilmschool.com",
         curationBadge: "Top Free Pick",
+        createdAt: new Date(),
+      },
+      {
+        id: 6,
+        title: "Khan Academy & Pixar in a Box: The Art of Storytelling",
+        slug: "khan-academy-pixar-in-a-box-the-art-of-storytelling",
+        tagline: "Learn how Pixar artists pitch ideas, build characters, and structure emotional arcs.",
+        description: "An exceptional free interactive course created by Pixar Animation Studios and Khan Academy. Discover how stories are crafted from the ground up through personal experiences and theme.",
+        categoryId: 3,
+        instructorId: 2,
+        level: "beginner",
+        durationWeeks: 3,
+        coverImage: "/images/course-structure.svg",
+        outcomes: [
+          "Find inspiration from real-life experiences to build authentic characters",
+          "Understand the spine of a story: theme, want, and need",
+          "Structure emotional beats that resonate with audiences"
+        ],
+        isPublished: true,
+        isFeatured: true,
+        isFree: true,
+        source: "Pixar / Khan Academy",
+        externalUrl: "https://www.khanacademy.org/computing/pixar",
+        curationBadge: "Featured Free Gem",
         createdAt: new Date(),
       }
     ],

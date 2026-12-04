@@ -268,6 +268,19 @@ async function runAudit() {
     results.push({ feature: "Admin workflow", status: "Fail", evidence: `Admin workflow threw error: ${err.message}` });
   }
 
+  // 5. Curated Free Courses Aggregation Test
+  try {
+    const freeRes = await fetch(`${BASE_URL}/courses?isFree=true`);
+    const freeJson = await freeRes.json() as any;
+    if (freeRes.status === 200 && freeJson.success && freeJson.data.length >= 3) {
+      results.push({ feature: "Free Course Aggregation", status: "Pass", evidence: `Successfully fetched ${freeJson.data.length} curated free internet courses (Coursera, BBC, Pixar, etc.).` });
+    } else {
+      results.push({ feature: "Free Course Aggregation", status: "Fail", evidence: "Failed to fetch curated free courses." });
+    }
+  } catch (err: any) {
+    results.push({ feature: "Free Course Aggregation", status: "Fail", evidence: err.message });
+  }
+
   console.log("\n=== FUNCTIONAL AUDIT REPORT ===");
   console.log("| Feature | Status | Evidence |");
   console.log("|---|---|---|");

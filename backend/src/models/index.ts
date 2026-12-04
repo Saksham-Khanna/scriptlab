@@ -123,6 +123,16 @@ const counterSchema = new mongoose.Schema({
   seq: { type: Number, default: 0 },
 });
 
+const emailVerificationSchema = new mongoose.Schema({
+  email: { type: String, required: true, lowercase: true, index: true },
+  otp: { type: String, required: true },
+  name: { type: String, required: true },
+  passwordHash: { type: String, required: true },
+  role: { type: String, default: "student" },
+  bio: { type: String, default: "" },
+  createdAt: { type: Date, default: Date.now, expires: 600 },
+});
+
 export const User = mongoose.models.User || mongoose.model("User", userSchema);
 export const Category = mongoose.models.Category || mongoose.model("Category", categorySchema);
 export const Course = mongoose.models.Course || mongoose.model("Course", courseSchema);
@@ -135,3 +145,4 @@ export const Submission = mongoose.models.Submission || mongoose.model("Submissi
 export const Feedback = mongoose.models.Feedback || mongoose.model("Feedback", feedbackSchema);
 export const ActivityLog = mongoose.models.ActivityLog || mongoose.model("ActivityLog", activityLogSchema);
 export const Counter = mongoose.models.Counter || mongoose.model("Counter", counterSchema);
+export const EmailVerification = mongoose.models.EmailVerification || mongoose.model("EmailVerification", emailVerificationSchema);

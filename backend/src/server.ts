@@ -18,9 +18,50 @@ import {
   Submission,
   Feedback,
   ActivityLog,
+  EmailVerification,
 } from "./models/index.js";
+import nodemailer from "nodemailer";
 
 dotenv.config();
+
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER || "scriptlab.official@gmail.com",
+    pass: process.env.EMAIL_PASS || "",
+  },
+});
+
+async function sendOtpEmail(toEmail: string, otp: string) {
+  const mailOptions = {
+    from: '"ScriptLab Academy" <no-reply@scriptlab.io>',
+    to: toEmail,
+    subject: "Your ScriptLab Verification OTP",
+    html: `
+      <div style="font-family: Arial, sans-serif; padding: 20px; background: #0c0b0a; color: #f3ebdd; border-radius: 8px;">
+        <h2 style="color: #c9a24d;">Welcome to ScriptLab</h2>
+        <p>Please use the following 6-digit verification code to complete your registration:</p>
+        <div style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #fbbf24; background: #1f1c19; padding: 15px; text-align: center; border-radius: 6px; margin: 20px 0;">
+          ${otp}
+        </div>
+        <p>This code expires in 10 minutes. If you did not request this, please ignore this email.</p>
+      </div>
+    `,
+  };
+
+  try {
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      await transporter.sendMail(mailOptions);
+    } else {
+      console.log(`\n========================================`);
+      console.log(`[DEV OTP EMAIL] To: ${toEmail} | OTP: ${otp}`);
+      console.log(`========================================\n`);
+    }
+  } catch (err) {
+    console.error("Failed to send email:", err);
+    console.log(`[FALLBACK OTP] To: ${toEmail} | OTP: ${otp}`);
+  }
+}
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -165,7 +206,81 @@ app.get("/api/health", (req, res) => {
   ok(res, { status: "ok", timestamp: new Date().toISOString() });
 });
 
-// Auth: Register
+// Auth: Send OTP for Signup
+app.post("/api/auth/send-otp", async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+    if (!name || !email || !password) return fail(res, 400, "Missing required fields");
+
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing) return fail(res, 409, "An account with this email already exists");
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    await EmailVerification.findOneAndUpdate(
+      { email: email.toLowerCase() },
+      { name, email: email.toLowerCase(), passwordHash, role: role || "student", otp, createdAt: new Date() },
+      { upsert: true, new: true }
+    );
+
+    await sendOtpEmail(email.toLowerCase(), otp);
+    ok(res, { message: "Verification OTP sent successfully" });
+  } catch (err: any) {
+    fail(res, 500, err.message || "Failed to send OTP");
+  }
+});
+
+// Auth: Verify OTP & Register
+app.post("/api/auth/verify-otp", async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) return fail(res, 400, "Email and OTP are required");
+
+    const record = await EmailVerification.findOne({ email: email.toLowerCase() });
+    if (!record) return fail(res, 400, "Verification session expired or not found. Please request a new OTP.");
+
+    if (record.otp !== otp.trim()) {
+      return fail(res, 400, "Invalid verification code (OTP). Please check and try again.");
+    }
+
+    let user = await User.findOne({ email: email.toLowerCase() });
+    if (user) {
+      await EmailVerification.deleteOne({ _id: record._id });
+      return fail(res, 409, "An account with this email already exists");
+    }
+
+    const lastUser = await User.findOne().sort({ id: -1 });
+    const newId = (lastUser?.id || 0) + 1;
+
+    user = await User.create({
+      id: newId,
+      name: record.name,
+      email: record.email,
+      passwordHash: record.passwordHash,
+      role: record.role || "student",
+      isActive: true,
+    });
+
+    await EmailVerification.deleteOne({ _id: record._id });
+
+    const token = jwt.sign({ sub: user.id, id: user.id, name: user.name, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: "7d" });
+    res.cookie(COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    await logActivity(user.id, "user.registered", `${user.name} verified email and joined as ${user.role}`);
+    ok(res, { user: { id: user.id, name: user.name, email: user.email, role: user.role }, token }, 201);
+  } catch (err: any) {
+    fail(res, 500, err.message || "Verification failed");
+  }
+});
+
+// Auth: Register (direct fallback)
 app.post("/api/auth/register", async (req, res) => {
   try {
     const { name, email, password, role } = req.body;

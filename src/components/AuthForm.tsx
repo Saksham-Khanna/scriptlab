@@ -15,7 +15,7 @@ const DEMO = [
 ];
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
-  const { user, loading, login, register } = useAuth();
+  const { user, loading, login, register, sendOtp, verifyOtp } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next");
@@ -23,6 +23,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState<"form" | "otp">("form");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,8 +37,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setError(null);
     setBusy(true);
     try {
-      const u = mode === "login" ? await login(email, password) : await register(name, email, password, role);
-      router.replace(next || roleHome[u.role]);
+      if (mode === "login") {
+        const u = await login(email, password);
+        router.replace(next || roleHome[u.role]);
+      } else if (step === "form") {
+        await sendOtp(name, email, password, role);
+        setStep("otp");
+      } else {
+        const u = await verifyOtp(email, otp);
+        router.replace(next || roleHome[u.role]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong (Server waking up, please retry)");
     } finally {
@@ -69,38 +79,61 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </p>
 
           <form onSubmit={onSubmit} className="mt-8 space-y-4">
-            {mode === "register" && (
+            {mode === "register" && step === "otp" ? (
               <>
-                <Field label="Full name">
-                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Elena Vasquez" required minLength={2} />
+                <div className="rounded-lg border border-gold/40 bg-gold/10 p-4 text-sm text-ivory">
+                  <p className="font-medium text-gold">Verify your email address</p>
+                  <p className="mt-1 text-xs text-muted">We sent a 6-digit verification code to <strong className="text-ivory">{email}</strong>. Enter it below to activate your account.</p>
+                </div>
+                <Field label="Enter 6-digit OTP">
+                  <Input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="123456" required maxLength={6} className="text-center tracking-widest text-lg font-mono text-gold-soft" />
                 </Field>
-                <div>
-                  <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">I am joining as</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["student", "instructor"] as const).map((r) => (
-                      <button
-                        type="button"
-                        key={r}
-                        onClick={() => setRole(r)}
-                        className={`rounded-md border px-3 py-2.5 text-sm transition ${role === r ? "border-gold bg-gold/10 text-gold-soft" : "border-line bg-charcoal text-parchment hover:border-gold/40"}`}
-                      >
-                        {r === "student" ? "A writer / student" : "A mentor"}
-                      </button>
-                    ))}
-                  </div>
+                {error && <Alert>{error}</Alert>}
+                <Button type="submit" className="w-full" size="lg" loading={busy}>
+                  Verify & Complete Signup
+                </Button>
+                <div className="text-center pt-2">
+                  <button type="button" onClick={() => setStep("form")} className="text-xs text-muted hover:text-gold-soft">
+                    ← Back to registration form
+                  </button>
                 </div>
               </>
+            ) : (
+              <>
+                {mode === "register" && (
+                  <>
+                    <Field label="Full name">
+                      <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Elena Vasquez" required minLength={2} />
+                    </Field>
+                    <div>
+                      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">I am joining as</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(["student", "instructor"] as const).map((r) => (
+                          <button
+                            type="button"
+                            key={r}
+                            onClick={() => setRole(r)}
+                            className={`rounded-md border px-3 py-2.5 text-sm transition ${role === r ? "border-gold bg-gold/10 text-gold-soft" : "border-line bg-charcoal text-parchment hover:border-gold/40"}`}
+                          >
+                            {r === "student" ? "A writer / student" : "A mentor"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+                <Field label="Email">
+                  <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
+                </Field>
+                <Field label="Password" hint={mode === "register" ? "At least 6 characters" : undefined}>
+                  <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+                </Field>
+                {error && <Alert>{error}</Alert>}
+                <Button type="submit" className="w-full" size="lg" loading={busy}>
+                  {mode === "login" ? "Sign in" : "Send Verification OTP"}
+                </Button>
+              </>
             )}
-            <Field label="Email">
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
-            </Field>
-            <Field label="Password" hint={mode === "register" ? "At least 6 characters" : undefined}>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} />
-            </Field>
-            {error && <Alert>{error}</Alert>}
-            <Button type="submit" className="w-full" size="lg" loading={busy}>
-              {mode === "login" ? "Sign in" : "Create account"}
-            </Button>
           </form>
 
           {mode === "login" && (

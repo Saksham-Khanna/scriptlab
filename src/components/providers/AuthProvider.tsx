@@ -11,6 +11,8 @@ interface AuthCtx {
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (name: string, email: string, password: string, role: "student" | "instructor") => Promise<AuthUser>;
+  sendOtp: (name: string, email: string, password: string, role: "student" | "instructor") => Promise<void>;
+  verifyOtp: (email: string, otp: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -60,6 +62,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     throw new Error("Registration failed");
   };
 
+  const sendOtp = async (name: string, email: string, password: string, role: "student" | "instructor") => {
+    await api("/auth/send-otp", { method: "POST", json: { name, email, password, role } });
+  };
+
+  const verifyOtp = async (email: string, otp: string) => {
+    const res = await api<{ user: AuthUser; token: string }>("/auth/verify-otp", { method: "POST", json: { email, otp } });
+    if (res?.token) tokenStore.set(res.token);
+    if (res?.user) {
+      setUser(res.user);
+      return res.user;
+    }
+    throw new Error("Verification failed");
+  };
+
   const logout = async () => {
     setLoading(true);
     tokenStore.clear();
@@ -78,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ user, loading, login, register, logout, refresh }}>
+    <Ctx.Provider value={{ user, loading, login, register, sendOtp, verifyOtp, logout, refresh }}>
       {children}
     </Ctx.Provider>
   );

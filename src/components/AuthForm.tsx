@@ -89,9 +89,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                   <Input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="123456" required maxLength={6} className="text-center tracking-widest text-lg font-mono text-gold-soft" />
                 </Field>
                 {error && <Alert>{error}</Alert>}
-                <Button type="submit" className="w-full" size="lg" loading={busy}>
-                  Verify & Complete Signup
-                </Button>
+                <div className="pt-2">
+                  <Button type="submit" className="w-full" size="lg" loading={busy}>
+                    Verify & Complete Signup
+                  </Button>
+                </div>
                 <div className="text-center pt-2">
                   <button type="button" onClick={() => setStep("form")} className="text-xs text-muted hover:text-gold-soft">
                     ← Back to registration form
@@ -125,13 +127,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 <Field label="Email">
                   <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
                 </Field>
-                <Field label="Password" hint={mode === "register" ? "At least 6 characters" : undefined}>
+                <Field label="Password" hint={mode === "register" ? "Min 6 chars, 1 uppercase letter, 1 number & 1 special char" : undefined}>
                   <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} />
                 </Field>
                 {error && <Alert>{error}</Alert>}
-                <Button type="submit" className="w-full" size="lg" loading={busy}>
-                  {mode === "login" ? "Sign in" : "Send Verification OTP"}
-                </Button>
+                <div className="pt-2">
+                  <Button type="submit" className="w-full" size="lg" loading={busy}>
+                    {mode === "login" ? "Sign in" : "Send Verification OTP"}
+                  </Button>
+                </div>
               </>
             )}
           </form>

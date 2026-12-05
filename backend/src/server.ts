@@ -212,6 +212,10 @@ app.post("/api/auth/send-otp", async (req, res) => {
     const { name, email, password, role } = req.body;
     if (!name || !email || !password) return fail(res, 400, "Missing required fields");
 
+    if (password.length < 6 || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      return fail(res, 400, "Password must be at least 6 characters long, and contain at least 1 capital letter, 1 number, and 1 special character.");
+    }
+
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) return fail(res, 409, "An account with this email already exists");
 
@@ -285,6 +289,10 @@ app.post("/api/auth/register", async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
     if (!name || !email || !password) return fail(res, 400, "Missing required fields");
+
+    if (password.length < 6 || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      return fail(res, 400, "Password must be at least 6 characters long, and contain at least 1 capital letter, 1 number, and 1 special character.");
+    }
     
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) return fail(res, 409, "An account with this email already exists");
